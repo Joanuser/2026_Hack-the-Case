@@ -368,7 +368,7 @@ export default function App() {
 
           <div className={`body ${selected ? 'with-panel' : ''}`}>
             <section className="list" aria-labelledby="list-title">
-              <div className="list-head">
+              <div className={view === 'followup' ? 'list-head followup-head' : 'list-head'}>
                 <div className="stack">
                   <h2 id="list-title">{copy.listTitle}</h2>
                   <p className="meta">{sortNote}{view === 'followup' ? ' within this follow-up group.' : '.'}</p>
