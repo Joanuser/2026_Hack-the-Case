@@ -311,3 +311,6 @@ p, h1, h2 { margin: 0; }
 .tg-note { margin: 0; font-size: 11px; color: #7a5a35; line-height: 1.4; }
 .tg-demo { margin-left: 6px; font-size: 10px; font-weight: 500; color: var(--muted); }
 .fu-kv { margin: 2px 0 6px; }
+
+.list-head.followup-head { margin-bottom: 16px; }
+.list-head.followup-head .list-controls { display: none; }
