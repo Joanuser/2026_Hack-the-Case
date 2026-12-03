@@ -313,3 +313,4 @@ p, h1, h2 { margin: 0; }
 .fu-kv { margin: 2px 0 6px; }
 
 .list-head.followup-head { margin-bottom: 16px; }
+.list-head.followup-head .list-controls { display: none; }
