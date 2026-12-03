@@ -55,8 +55,8 @@ const VIEW_COPY: Record<View, { title: string; sub: string; listTitle: string; p
     purpose: ['HOW THIS LIST WORKS', 'AI summaries only organize what patients said. Triage priority is always set by a nurse.'],
   },
   followup: {
-    title: 'Tablet and in-person check-in',
-    sub: 'Front desk rounds: patients who checked in on the tablet, at the desk, or with staff get no phone updates, so staff update them in person.',
+    title: 'No Phone check-in',
+    sub: 'Patients who checked in on the tablet, at the desk, or with staff get no phone updates, so staff need to update them in person.',
     listTitle: 'Patients needing an in-person update',
     purpose: ['WHY THIS LIST EXISTS', 'Patients without live phone updates are more likely to leave unseen. Round on them about every 30 minutes.'],
   },
