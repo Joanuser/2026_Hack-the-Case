@@ -2,7 +2,7 @@ import { ROLE } from './role';
 // View model helpers: labels, derived values, filtering and sorting for every dashboard area.
 import type { CheckInSource, Contact, PatientStatus, StaffPatient } from '../api';
 
-export type View = 'assessment' | 'followup' | 'in_assessment' | 'completed' | 'unseen' | 'callbacks';
+export type View = 'assessment' | 'followup' | 'in_assessment' | 'completed' | 'all_patients' | 'callbacks';
 
 export const SOURCE_LABEL: Record<CheckInSource, string> = {
   mobile: 'Mobile check-in',
@@ -95,8 +95,8 @@ export function inView(p: StaffPatient, v: View) {
     case 'followup': return !p.hasLiveUpdates && ['waiting_nurse', 'waiting_provider'].includes(p.status);
     case 'in_assessment': return p.status === 'in_assessment';
     case 'completed': return ['waiting_provider', 'with_care_team', 'completed', 'left', 'inactive'].includes(p.status) && (!!p.assessedAt || ['left', 'inactive'].includes(p.status));
-    // front desk: everyone registered but not yet seen by a provider (not triaged, in triage, or waiting for a provider)
-    case 'unseen': return ['waiting_nurse', 'in_assessment', 'waiting_provider'].includes(p.status);
+    // front desk: every registered patient today; "Not yet seen" is a stage filter inside this area
+    case 'all_patients': return true;
     // front desk: open call-backs (left via the tablet) and "check on me" requests
     case 'callbacks': {
       // Each role sees only the call-backs and requests it owns.
@@ -108,7 +108,22 @@ export function inView(p: StaffPatient, v: View) {
   }
 }
 
+/** Registered but not yet seen by a provider: not triaged, in triage, or waiting for a provider. */
+export const isUnseen = (p: StaffPatient) => ['waiting_nurse', 'in_assessment', 'waiting_provider'].includes(p.status);
+
 // ---------- filters ----------
+export type StageFilter = 'all' | 'unseen' | PatientStatus;
+export const STAGE_FILTER_LABEL: Record<StageFilter, string> = {
+  all: 'All patients',
+  unseen: 'Not yet seen',
+  waiting_nurse: 'Not triaged yet',
+  in_assessment: 'In triage',
+  waiting_provider: 'Triaged · waiting for provider',
+  with_care_team: 'With care team',
+  completed: 'Visit complete',
+  left: 'Left',
+  inactive: 'Inactive after recall',
+};
 export type WaitRange = 'all' | 'lt30' | '30to50' | 'gt50';
 export const WAIT_RANGE_LABEL: Record<WaitRange, string> = { all: 'All waits', lt30: 'Under 30 min', '30to50': '30–50 min', gt50: '50+ min' };
 
@@ -118,20 +133,22 @@ export interface Filters {
   followUp: 'needs' | 'checked' | 'all'; // follow-up area only
   status: 'all' | PatientStatus; // completed area only
   changedOnly: boolean; // assessment area only
+  stage: StageFilter; // all-patients area only
 }
 
 export const DEFAULT_FILTERS: Record<View, Filters> = {
-  assessment: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  followup: { method: 'all', wait: 'all', followUp: 'needs', status: 'all', changedOnly: false },
-  in_assessment: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  completed: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  unseen: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  callbacks: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  assessment: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false, stage: 'all' },
+  followup: { method: 'all', wait: 'all', followUp: 'needs', status: 'all', changedOnly: false, stage: 'all' },
+  in_assessment: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false, stage: 'all' },
+  completed: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false, stage: 'all' },
+  all_patients: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false, stage: 'all' },
+  callbacks: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false, stage: 'all' },
 };
 
 export function applyFilters(list: StaffPatient[], f: Filters, v: View, now: number) {
   return list.filter((p) => {
-    if (f.method !== 'all' && p.source !== f.method) return false;
+    // No Phone check-in has no check-in-method filter: everyone there already checked in without a phone.
+    if (v !== 'followup' && f.method !== 'all' && p.source !== f.method) return false;
     const w = waitMinutes(p, now);
     if (f.wait === 'lt30' && w >= 30) return false;
     if (f.wait === '30to50' && (w < 30 || w > 50)) return false;
@@ -143,6 +160,8 @@ export function applyFilters(list: StaffPatient[], f: Filters, v: View, now: num
     }
     if (v === 'completed' && f.status !== 'all' && p.status !== f.status) return false;
     if (v === 'assessment' && f.changedOnly && !p.symptomsChanged) return false;
+    if (v === 'all_patients' && f.stage === 'unseen' && !isUnseen(p)) return false;
+    if (v === 'all_patients' && f.stage !== 'all' && f.stage !== 'unseen' && p.status !== f.stage) return false;
     return true;
   });
 }
@@ -156,7 +175,7 @@ export const DEFAULT_SORT: Record<View, Sort> = {
   followup: { key: 'wait', dir: 'desc' },
   in_assessment: { key: 'wait', dir: 'desc' },
   completed: { key: 'rank', dir: 'asc' },
-  unseen: { key: 'wait', dir: 'desc' },
+  all_patients: { key: 'wait', dir: 'desc' },
   callbacks: { key: 'contact', dir: 'asc' },
 };
 

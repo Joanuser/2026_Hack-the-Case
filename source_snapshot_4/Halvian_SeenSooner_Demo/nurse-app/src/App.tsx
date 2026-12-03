@@ -8,8 +8,8 @@ import { FilterPopover } from './components/FilterPopover';
 import { FollowUpPanel, PatientPanel, type RunAction } from './components/Panels';
 import { AddPatientModal } from './components/AddPatientModal';
 import {
-  ACCESS_LABEL, DEFAULT_FILTERS, DEFAULT_SORT, FOLLOW_UP_LABEL, PRIORITY, SOURCE_LABEL, STATUS_LABEL, WAIT_RANGE_LABEL,
-  age, ago, applyFilters, inView, languageName, lastStaffContact, sortList, waitMinutes,
+  ACCESS_LABEL, DEFAULT_FILTERS, DEFAULT_SORT, FOLLOW_UP_LABEL, PRIORITY, SOURCE_LABEL, STAGE_FILTER_LABEL, STATUS_LABEL, WAIT_RANGE_LABEL,
+  age, ago, applyFilters, inView, isUnseen, languageName, lastStaffContact, sortList, waitMinutes,
   type Filters, type Sort, type SortKey, type View,
 } from './lib/model';
 
@@ -37,8 +37,8 @@ const NAV_BY_ROLE: Record<Role, { title: string; items: { view: View; label: str
     { view: 'callbacks', label: 'Nurse call-backs' },
   ] }],
   frontdesk: [{ title: 'FRONT DESK', items: [
-    { view: 'followup', label: 'Tablet & no-phone' },
-    { view: 'unseen', label: 'Not yet seen' },
+    { view: 'followup', label: 'No Phone check-in' },
+    { view: 'all_patients', label: 'All patients' },
     { view: 'callbacks', label: 'Call-backs & requests' },
   ] }],
 };
@@ -60,10 +60,10 @@ const VIEW_COPY: Record<View, { title: string; sub: string; listTitle: string; p
     listTitle: 'Patients needing an in-person update',
     purpose: ['WHY THIS LIST EXISTS', 'Patients without live phone updates are more likely to leave unseen. Round on them about every 30 minutes.'],
   },
-  unseen: {
-    title: 'Not yet seen',
-    sub: 'Everyone registered but not yet seen by a provider. Check they are still here, do the 60-minute check for long waits, and call anyone you cannot find.',
-    listTitle: 'Registered patients not yet seen',
+  all_patients: {
+    title: 'All patients',
+    sub: 'Every registered patient today. Use the Stage filter to show only patients not yet seen by a provider — check they are still here, do the 60-minute check for long waits, and call anyone you cannot find.',
+    listTitle: 'Registered patients',
     purpose: ['WHO DOES WHAT', 'Front desk checks presence and does the 60-minute check. Worse or red-flag symptoms go to a nurse right away.'],
   },
   callbacks: {
@@ -159,13 +159,13 @@ export default function App() {
   }, [toast, live]);
 
   const counts = useMemo(() => {
-    const c = { assessment: 0, followup: 0, in_assessment: 0, completed: 0, unseen: 0, callbacks: 0 } as Record<View, number>;
+    const c = { assessment: 0, followup: 0, in_assessment: 0, completed: 0, all_patients: 0, callbacks: 0 } as Record<View, number>;
     for (const p of all) {
       if (inView(p, 'assessment')) c.assessment++;
       if (inView(p, 'followup') && p.followUpStatus && p.followUpStatus !== 'checked') c.followup++;
       if (inView(p, 'in_assessment')) c.in_assessment++;
       if (inView(p, 'completed')) c.completed++;
-      if (inView(p, 'unseen')) c.unseen++;
+      if (inView(p, 'all_patients')) c.all_patients++;
       if (inView(p, 'callbacks')) c.callbacks++;
     }
     return c;
@@ -201,11 +201,12 @@ export default function App() {
         ['NO STAFF CONTACT', fu.filter((p) => !lastStaffContact(p)).length, 'since arrival'],
       ];
     }
-    if (view === 'unseen') {
+    if (view === 'all_patients') {
+      const unseen = base.filter(isUnseen);
       return [
-        ['NOT TRIAGED', base.filter((p) => p.status !== 'waiting_provider').length, 'patients'],
-        [`${LONG_WAIT}-MIN CHECK DUE`, base.filter((p) => p.careDue).length, 'front desk'],
-        ['LEFT AREA · NO REPLY', base.filter((p) => p.locationNoReply).length, 'check waiting room'],
+        ['NOT YET SEEN', unseen.length, `of ${base.length} patients`],
+        [`${LONG_WAIT}-MIN CHECK DUE`, unseen.filter((p) => p.careDue).length, 'front desk'],
+        ['LEFT AREA · NO REPLY', unseen.filter((p) => p.locationNoReply).length, 'check waiting room'],
       ];
     }
     if (view === 'callbacks') {
@@ -257,9 +258,13 @@ export default function App() {
   ];
 
   const patientCol: Column<StaffPatient> = { key: 'patient', label: 'PATIENT', sortKey: 'patient', width: 'minmax(170px,1.4fr)', render: (p) => (<div className="stack"><span className="name">{p.legalName}</span><span className="meta">{SOURCE_LABEL[p.source]}</span><NeedBadges p={p} /></div>) };
-  const unseenCols: Column<StaffPatient>[] = [
+  const STAGE_TEXT: Record<StaffPatient['status'], string> = {
+    waiting_nurse: 'Not triaged yet', in_assessment: 'In triage', waiting_provider: 'Triaged · waiting for provider',
+    with_care_team: STATUS_LABEL.with_care_team, completed: STATUS_LABEL.completed, left: STATUS_LABEL.left, inactive: STATUS_LABEL.inactive,
+  };
+  const allPatientCols: Column<StaffPatient>[] = [
     numberCol, patientCol,
-    { key: 'status', label: 'STAGE', sortKey: 'status', width: '170px', render: (p) => <div className="stack"><span className={`stage-chip ${p.status}`}>{p.status === 'waiting_provider' ? 'Triaged · waiting for provider' : p.status === 'in_assessment' ? 'In triage' : 'Not triaged yet'}</span>{p.locationNoReply && <span className="fu-chip needs_follow_up" data-testid="no-reply-chip">Left area · no reply</span>}</div> },
+    { key: 'status', label: 'STAGE', sortKey: 'status', width: '170px', render: (p) => <div className="stack"><span className={`stage-chip ${p.status}`}>{STAGE_TEXT[p.status]}</span>{p.locationNoReply && <span className="fu-chip needs_follow_up" data-testid="no-reply-chip">Left area · no reply</span>}</div> },
     { key: 'wait', label: 'SINCE CHECK-IN', sortKey: 'wait', width: '110px', render: (p) => <span className="bold">{Math.max(0, Math.floor((now - Date.parse(p.checkedInAt)) / 60000))} min</span> },
     { key: 'contact', label: 'LAST STAFF CHECK', sortKey: 'contact', width: 'minmax(130px,1fr)', render: (p) => { const c = lastStaffContact(p); return c ? <div className="stack"><span className="contact">{c.label}</span><span className="meta">{ago(c.at, now)}</span></div> : <span className="meta">None since arrival</span>; } },
     { key: 'loc', label: 'PHONE', width: '120px', render: (p) => (p.phone ? <span className="meta">On file</span> : <span className="fu-chip needs_follow_up">No phone</span>) },
@@ -303,9 +308,10 @@ export default function App() {
   const chips: { label: string; clear?: () => void }[] = [];
 
   if (f.wait !== 'all') chips.push({ label: `${WAIT_RANGE_LABEL[f.wait]} wait`, clear: () => setF({ ...f, wait: 'all' }) });
-  if (f.method !== 'all') chips.push({ label: SOURCE_LABEL[f.method], clear: () => setF({ ...f, method: 'all' }) });
+  if (view !== 'followup' && f.method !== 'all') chips.push({ label: SOURCE_LABEL[f.method], clear: () => setF({ ...f, method: 'all' }) });
   if (view === 'followup' && f.followUp !== 'needs') chips.push({ label: f.followUp === 'all' ? 'Including checked' : 'Checked recently', clear: () => setF({ ...f, followUp: 'needs' }) });
   if (view === 'completed' && f.status !== 'all') chips.push({ label: STATUS_LABEL[f.status], clear: () => setF({ ...f, status: 'all' }) });
+  if (view === 'all_patients' && f.stage !== 'all') chips.push({ label: STAGE_FILTER_LABEL[f.stage], clear: () => setF({ ...f, stage: 'all' }) });
   if (view === 'assessment' && f.changedOnly) chips.push({ label: 'Symptom changes only', clear: () => setF({ ...f, changedOnly: false }) });
 
   return (
@@ -396,7 +402,7 @@ export default function App() {
               {live.data && (
                 <DataTable
                   testId={`table-${view}`}
-                  columns={view === 'followup' ? followCols : view === 'unseen' ? unseenCols : view === 'callbacks' ? callbackCols : queueCols}
+                  columns={view === 'followup' ? followCols : view === 'all_patients' ? allPatientCols : view === 'callbacks' ? callbackCols : queueCols}
                   rows={rows}
                   sort={sort}
                   onSort={setSort}
@@ -408,7 +414,7 @@ export default function App() {
                 />
               )}
             </section>
-            {selected && view !== 'callbacks' && ((view === 'followup' || view === 'unseen')
+            {selected && view !== 'callbacks' && ((view === 'followup' || view === 'all_patients')
               ? <FollowUpPanel p={selected} now={now} run={run} onClose={() => setSelectedId(null)} />
               : <PatientPanel p={selected} now={now} run={run} onClose={() => setSelectedId(null)} />)}
           </div>
