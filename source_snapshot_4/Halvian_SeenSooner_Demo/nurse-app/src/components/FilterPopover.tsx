@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Filter } from '../ui/icons';
-import { SOURCE_LABEL, STATUS_LABEL, WAIT_RANGE_LABEL, type Filters, type View } from '../lib/model';
-import type { CheckInSource, PatientStatus } from '../api';
+import { STATUS_LABEL, WAIT_RANGE_LABEL, type Filters, type View } from '../lib/model';
+import type { PatientStatus } from '../api';
 
 function Select<T extends string>({ label, value, options, onChange, testId }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void; testId?: string }) {
   return (
@@ -29,8 +29,6 @@ export function FilterPopover({ view, filters, onChange, onReset }: { view: View
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
   }, [open]);
 
-  const methods: [('all' | CheckInSource), string][] = [['all', 'All methods'], ...(Object.entries(SOURCE_LABEL) as [CheckInSource, string][])
-    .filter(([k]) => view !== 'followup' || k !== 'mobile')];
   const waits = Object.entries(WAIT_RANGE_LABEL) as [Filters['wait'], string][];
 
   return (
@@ -42,7 +40,6 @@ export function FilterPopover({ view, filters, onChange, onReset }: { view: View
         <div className="filter-pop" role="dialog" aria-label="Filters">
           <p className="f-title">{view === 'followup' ? 'FOLLOW-UP FILTERS' : 'FILTERS'}</p>
           <div className="f-grid">
-            <Select label="CHECK-IN METHOD" value={filters.method} options={methods} onChange={(method) => onChange({ ...filters, method })} testId="filter-method" />
             <Select label="WAIT TIME" value={filters.wait} options={waits} onChange={(wait) => onChange({ ...filters, wait })} testId="filter-wait" />
             {view === 'followup' && (
               <Select label="FOLLOW-UP STATUS" value={filters.followUp} options={[['needs', 'Needs an update'], ['checked', 'Checked recently'], ['all', 'All']]} onChange={(followUp) => onChange({ ...filters, followUp })} testId="filter-followup" />
