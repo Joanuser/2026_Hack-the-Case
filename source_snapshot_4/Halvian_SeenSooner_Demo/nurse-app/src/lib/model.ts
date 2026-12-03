@@ -2,7 +2,7 @@ import { ROLE } from './role';
 // View model helpers: labels, derived values, filtering and sorting for every dashboard area.
 import type { CheckInSource, Contact, PatientStatus, StaffPatient } from '../api';
 
-export type View = 'assessment' | 'followup' | 'in_assessment' | 'completed' | 'unseen' | 'callbacks';
+export type View = 'assessment' | 'followup' | 'allpatients' | 'in_assessment' | 'completed' | 'unseen' | 'callbacks';
 
 export const SOURCE_LABEL: Record<CheckInSource, string> = {
   mobile: 'Mobile check-in',
@@ -93,6 +93,7 @@ export function inView(p: StaffPatient, v: View) {
   switch (v) {
     case 'assessment': return p.status === 'waiting_nurse';
     case 'followup': return !p.hasLiveUpdates && ['waiting_nurse', 'waiting_provider'].includes(p.status);
+    case 'allpatients': return ['waiting_nurse', 'waiting_provider'].includes(p.status);
     case 'in_assessment': return p.status === 'in_assessment';
     case 'completed': return ['waiting_provider', 'with_care_team', 'completed', 'left', 'inactive'].includes(p.status) && (!!p.assessedAt || ['left', 'inactive'].includes(p.status));
     // front desk: everyone registered but not yet seen by a provider (not triaged, in triage, or waiting for a provider)
@@ -113,6 +114,7 @@ export type WaitRange = 'all' | 'lt30' | '30to50' | 'gt50';
 export const WAIT_RANGE_LABEL: Record<WaitRange, string> = { all: 'All waits', lt30: 'Under 30 min', '30to50': '30–50 min', gt50: '50+ min' };
 
 export interface Filters {
+  method: 'all' | CheckInSource;
   wait: WaitRange;
   followUp: 'needs' | 'checked' | 'all'; // follow-up area only
   status: 'all' | PatientStatus; // completed area only
@@ -120,16 +122,18 @@ export interface Filters {
 }
 
 export const DEFAULT_FILTERS: Record<View, Filters> = {
-  assessment: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  followup: { wait: 'all', followUp: 'needs', status: 'all', changedOnly: false },
-  in_assessment: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  completed: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  unseen: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  callbacks: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  assessment: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  followup: { method: 'all', wait: 'all', followUp: 'needs', status: 'all', changedOnly: false },
+  allpatients: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  in_assessment: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  completed: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  unseen: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  callbacks: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
 };
 
 export function applyFilters(list: StaffPatient[], f: Filters, v: View, now: number) {
   return list.filter((p) => {
+    if (v !== 'followup' && f.method !== 'all' && p.source !== f.method) return false;
     const w = waitMinutes(p, now);
     if (f.wait === 'lt30' && w >= 30) return false;
     if (f.wait === '30to50' && (w < 30 || w > 50)) return false;
