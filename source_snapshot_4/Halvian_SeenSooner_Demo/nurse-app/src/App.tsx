@@ -82,7 +82,7 @@ const VIEW_COPY: Record<View, { title: string; sub: string; listTitle: string; p
     title: 'Completed today',
     sub: 'Nurse assessments completed today, with each patient’s current stage.',
     listTitle: 'Assessed patients',
-    purpose: ['DISPLAY UPDATES', 'Calling a patient to the care team shows their number under “Now seeing” on the waiting-room display.'],
+    purpose: ['DISPLAY UPDATES', 'Calling a patient to the care team shows their number on the waiting-room display.'],
   },
 };
 

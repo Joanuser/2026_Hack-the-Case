@@ -65,9 +65,9 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:800
 
 function BrandMark() {
   return (
-    <span className="brand-mark" aria-hidden="true">
-      <i /><i /><i /><i />
-    </span>
+    <svg className="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+      <path d="M11 3.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 17 3.5V11h7.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H17v7.5a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5V17H3.5A1.5 1.5 0 0 1 2 15.5v-3A1.5 1.5 0 0 1 3.5 11H11V3.5Z" fill="#6b4eb5" />
+    </svg>
   );
 }
 

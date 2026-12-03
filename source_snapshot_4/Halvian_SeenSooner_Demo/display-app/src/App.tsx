@@ -109,7 +109,6 @@ export default function App() {
   }, [pages]);
   const rows = provider.slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE);
   const fresh = useNewNumbers(provider.map((r) => r.waitingNumber));
-  const freshCalled = useNewNumbers((q?.nowSeeing ?? []).map((r) => r.waitingNumber));
   const awaiting = [...(q?.inAssessment ?? []), ...(q?.awaitingNurse ?? [])].map((r) => r.waitingNumber);
 
   return (
@@ -170,18 +169,6 @@ export default function App() {
               </p>
             )}
           </div>
-          <aside className="now-card" aria-live="assertive">
-            <h2>Now seeing</h2>
-            <div className="now-list" data-testid="now-seeing">
-              {(q?.nowSeeing ?? []).slice(0, 4).map((r) => (
-                <div key={r.waitingNumber} className={`now-item ${freshCalled.has(r.waitingNumber) ? 'fresh' : ''}`}>
-                  <p className="now-num">{r.waitingNumber}</p>
-                  <p className="now-sub">Called · proceed with staff</p>
-                </div>
-              ))}
-              {q && q.nowSeeing.length === 0 && <p className="now-empty">—</p>}
-            </div>
-          </aside>
         </section>
 
         <footer className="safety">
