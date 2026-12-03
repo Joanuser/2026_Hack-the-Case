@@ -321,6 +321,7 @@ export default function App() {
   const sortNote = sort.key === 'wait' ? (sort.dir === 'desc' ? 'Ordered by longest wait' : 'Ordered by shortest wait') : sort.key === 'rank' ? 'Ordered by queue position' : `Sorted by ${sort.key} (${sort.dir === 'asc' ? 'A→Z / low→high' : 'Z→A / high→low'})`;
   const chips: { label: string; clear?: () => void }[] = [];
 
+  if (view !== 'followup' && f.method !== 'all') chips.push({ label: SOURCE_LABEL[f.method], clear: () => setF({ ...f, method: 'all' }) });
   if (f.wait !== 'all') chips.push({ label: `${WAIT_RANGE_LABEL[f.wait]} wait`, clear: () => setF({ ...f, wait: 'all' }) });
   if (view === 'followup' && f.followUp !== 'needs') chips.push({ label: f.followUp === 'all' ? 'Including checked' : 'Checked recently', clear: () => setF({ ...f, followUp: 'needs' }) });
   if (view === 'completed' && f.status !== 'all') chips.push({ label: STATUS_LABEL[f.status], clear: () => setF({ ...f, status: 'all' }) });
