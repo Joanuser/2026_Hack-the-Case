@@ -38,6 +38,7 @@ const NAV_BY_ROLE: Record<Role, { title: string; items: { view: View; label: str
   ] }],
   frontdesk: [{ title: 'FRONT DESK', items: [
     { view: 'followup', label: 'Tablet & no-phone' },
+    { view: 'allpatients', label: 'All patients' },
     { view: 'unseen', label: 'Not yet seen' },
     { view: 'callbacks', label: 'Call-backs & requests' },
   ] }],
@@ -59,6 +60,12 @@ const VIEW_COPY: Record<View, { title: string; sub: string; listTitle: string; p
     sub: 'Patients who checked in on the tablet, at the desk, or with staff get no phone updates, so staff need to update them in person.',
     listTitle: 'Patients needing an in-person update',
     purpose: ['WHY THIS LIST EXISTS', 'Patients without live phone updates are more likely to leave unseen. Round on them about every 30 minutes.'],
+  },
+  allpatients: {
+    title: 'All patients',
+    sub: 'Everyone currently waiting for a nurse or provider, regardless of how they checked in.',
+    listTitle: 'All patients waiting',
+    purpose: ['WHY THIS LIST EXISTS', 'See everyone in the waiting flow and check on patients who need help.'],
   },
   unseen: {
     title: 'Not yet seen',
@@ -159,10 +166,11 @@ export default function App() {
   }, [toast, live]);
 
   const counts = useMemo(() => {
-    const c = { assessment: 0, followup: 0, in_assessment: 0, completed: 0, unseen: 0, callbacks: 0 } as Record<View, number>;
+    const c = { assessment: 0, followup: 0, allpatients: 0, in_assessment: 0, completed: 0, unseen: 0, callbacks: 0 } as Record<View, number>;
     for (const p of all) {
       if (inView(p, 'assessment')) c.assessment++;
       if (inView(p, 'followup') && p.followUpStatus && p.followUpStatus !== 'checked') c.followup++;
+      if (inView(p, 'allpatients')) c.allpatients++;
       if (inView(p, 'in_assessment')) c.in_assessment++;
       if (inView(p, 'completed')) c.completed++;
       if (inView(p, 'unseen')) c.unseen++;
@@ -199,6 +207,13 @@ export default function App() {
         ['NEED IN-PERSON UPDATE', fu.length, 'patients'],
         [`${LONG_WAIT}-MIN CHECK DUE`, fu.filter((p) => p.careDue).length, 'front desk'],
         ['NO STAFF CONTACT', fu.filter((p) => !lastStaffContact(p)).length, 'since arrival'],
+      ];
+    }
+    if (view === 'allpatients') {
+      return [
+        ['PATIENTS WAITING', base.length, 'patients'],
+        [`${LONG_WAIT}-MIN CHECK DUE`, base.filter((p) => p.careDue).length, 'front desk'],
+        ['NO STAFF CONTACT', base.filter((p) => !lastStaffContact(p)).length, 'since arrival'],
       ];
     }
     if (view === 'unseen') {
@@ -256,6 +271,10 @@ export default function App() {
     { key: 'action', label: 'ACTION', width: compact ? '116px' : '163px', render: (p) => (<button type="button" className="checkin-btn" onClick={(e) => { e.stopPropagation(); setSelectedId(p.id); }}>Check in <ChevronRight size={16} /></button>) },
   ];
 
+  const allCols: Column<StaffPatient>[] = followCols.map((col) => col.key === 'status'
+    ? { ...col, label: 'STAGE', render: (p) => <span className={`stage-chip ${p.status}`}>{STATUS_LABEL[p.status]}</span> }
+    : col);
+
   const patientCol: Column<StaffPatient> = { key: 'patient', label: 'PATIENT', sortKey: 'patient', width: 'minmax(170px,1.4fr)', render: (p) => (<div className="stack"><span className="name">{p.legalName}</span><span className="meta">{SOURCE_LABEL[p.source]}</span><NeedBadges p={p} /></div>) };
   const unseenCols: Column<StaffPatient>[] = [
     numberCol, patientCol,
@@ -303,7 +322,6 @@ export default function App() {
   const chips: { label: string; clear?: () => void }[] = [];
 
   if (f.wait !== 'all') chips.push({ label: `${WAIT_RANGE_LABEL[f.wait]} wait`, clear: () => setF({ ...f, wait: 'all' }) });
-  if (f.method !== 'all') chips.push({ label: SOURCE_LABEL[f.method], clear: () => setF({ ...f, method: 'all' }) });
   if (view === 'followup' && f.followUp !== 'needs') chips.push({ label: f.followUp === 'all' ? 'Including checked' : 'Checked recently', clear: () => setF({ ...f, followUp: 'needs' }) });
   if (view === 'completed' && f.status !== 'all') chips.push({ label: STATUS_LABEL[f.status], clear: () => setF({ ...f, status: 'all' }) });
   if (view === 'assessment' && f.changedOnly) chips.push({ label: 'Symptom changes only', clear: () => setF({ ...f, changedOnly: false }) });
@@ -368,7 +386,7 @@ export default function App() {
 
           <div className={`body ${selected ? 'with-panel' : ''}`}>
             <section className="list" aria-labelledby="list-title">
-              <div className={view === 'followup' ? 'list-head followup-head' : 'list-head'}>
+              <div className={view === 'followup' || view === 'allpatients' ? 'list-head followup-head' : 'list-head'}>
                 <div className="stack">
                   <h2 id="list-title">{copy.listTitle}</h2>
                   <p className="meta">{sortNote}{view === 'followup' ? ' within this follow-up group.' : '.'}</p>
@@ -396,7 +414,7 @@ export default function App() {
               {live.data && (
                 <DataTable
                   testId={`table-${view}`}
-                  columns={view === 'followup' ? followCols : view === 'unseen' ? unseenCols : view === 'callbacks' ? callbackCols : queueCols}
+                  columns={view === 'followup' ? followCols : view === 'allpatients' ? allCols : view === 'unseen' ? unseenCols : view === 'callbacks' ? callbackCols : queueCols}
                   rows={rows}
                   sort={sort}
                   onSort={setSort}
@@ -408,7 +426,7 @@ export default function App() {
                 />
               )}
             </section>
-            {selected && view !== 'callbacks' && ((view === 'followup' || view === 'unseen')
+            {selected && view !== 'callbacks' && ((view === 'followup' || view === 'allpatients' || view === 'unseen')
               ? <FollowUpPanel p={selected} now={now} run={run} onClose={() => setSelectedId(null)} />
               : <PatientPanel p={selected} now={now} run={run} onClose={() => setSelectedId(null)} />)}
           </div>
