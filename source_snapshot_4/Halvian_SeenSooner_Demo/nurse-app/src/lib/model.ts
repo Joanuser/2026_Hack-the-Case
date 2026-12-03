@@ -113,7 +113,6 @@ export type WaitRange = 'all' | 'lt30' | '30to50' | 'gt50';
 export const WAIT_RANGE_LABEL: Record<WaitRange, string> = { all: 'All waits', lt30: 'Under 30 min', '30to50': '30–50 min', gt50: '50+ min' };
 
 export interface Filters {
-  method: 'all' | CheckInSource;
   wait: WaitRange;
   followUp: 'needs' | 'checked' | 'all'; // follow-up area only
   status: 'all' | PatientStatus; // completed area only
@@ -121,17 +120,16 @@ export interface Filters {
 }
 
 export const DEFAULT_FILTERS: Record<View, Filters> = {
-  assessment: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  followup: { method: 'all', wait: 'all', followUp: 'needs', status: 'all', changedOnly: false },
-  in_assessment: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  completed: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  unseen: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
-  callbacks: { method: 'all', wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  assessment: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  followup: { wait: 'all', followUp: 'needs', status: 'all', changedOnly: false },
+  in_assessment: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  completed: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  unseen: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
+  callbacks: { wait: 'all', followUp: 'all', status: 'all', changedOnly: false },
 };
 
 export function applyFilters(list: StaffPatient[], f: Filters, v: View, now: number) {
   return list.filter((p) => {
-    if (f.method !== 'all' && p.source !== f.method) return false;
     const w = waitMinutes(p, now);
     if (f.wait === 'lt30' && w >= 30) return false;
     if (f.wait === '30to50' && (w < 30 || w > 50)) return false;
