@@ -221,9 +221,9 @@ export function PatientPanel({ p, now, run, onClose }: { p: StaffPatient; now: n
           {roomErr && <p className="err" role="alert">Confirm the clinically required room before completing assessment.</p>}
           {p.triageCompletedAt && (
             <div className="ai-box">
-              <p className="ai-head">Remaining W2 estimate</p>
-              <p className="ai-text">{p.remainingW2Low != null && p.remainingW2High != null ? `${Math.round(p.remainingW2Low)}–${Math.round(p.remainingW2High)} min remaining` : p.roomEnteredAt ? 'W2 ended at Room Entered' : 'Unavailable'}</p>
-              <p className="ai-note">Actual W2: {Math.round(p.w2ElapsedMinutes)} min from Triage Completed. Source: {p.predictionSource === 'historical_completed_w2_fallback' ? 'historical fallback' : p.predictionSource || 'none'}.</p>
+              <p className="ai-head">Remaining waiting time estimate</p>
+              <p className="ai-text">{p.remainingW2Low != null && p.remainingW2High != null ? `${Math.round(p.remainingW2Low)}–${Math.round(p.remainingW2High)} min remaining` : p.roomEnteredAt ? 'Waiting time ended at Room Entered' : 'Unavailable'}</p>
+              <p className="ai-note">Actual waiting time: {Math.round(p.w2ElapsedMinutes)} min from Triage Completed. Source: {p.predictionSource === 'historical_completed_w2_fallback' ? 'historical fallback' : p.predictionSource || 'none'}.</p>
             </div>
           )}
           <div className="loc-row">
@@ -261,7 +261,7 @@ export function PatientPanel({ p, now, run, onClose }: { p: StaffPatient; now: n
         {p.status === 'waiting_provider' && (
           <>
             {p.callStatus === 'waiting' && <button type="button" className="btn-primary" disabled={busy} data-testid="call-to-care" onClick={() => act(`${p.waitingNumber} formally called`, () => api.updatePatient(p.id, { roomEvent: 'called' }))}>Call to treatment room</button>}
-            {p.callStatus === 'called' && <button type="button" className="btn-primary" disabled={busy} data-testid="room-entered" onClick={() => act(`${p.waitingNumber} entered treatment room`, () => api.updatePatient(p.id, { roomEvent: 'entered' }))}>Room entered — end W2</button>}
+            {p.callStatus === 'called' && <button type="button" className="btn-primary" disabled={busy} data-testid="room-entered" onClick={() => act(`${p.waitingNumber} entered treatment room`, () => api.updatePatient(p.id, { roomEvent: 'entered' }))}>Room entered — end waiting time</button>}
             {p.callStatus === 'called' && <button type="button" className="btn-danger-outline" disabled={busy} data-testid="no-response" onClick={() => act(`${p.waitingNumber} recall started`, () => api.updatePatient(p.id, { roomEvent: 'no_response' }))}>No response — start 30-minute recall</button>}
             {p.callStatus === 'recall_active' && <button type="button" className="btn-primary" disabled={busy} data-testid="patient-returned" onClick={() => act(`${p.waitingNumber} returned for reassessment`, () => api.updatePatient(p.id, { roomEvent: 'returned' }))}>Patient returned — require reassessment</button>}
             <button type="button" className="link center" disabled={busy} onClick={() => act(`${p.waitingNumber} departure recorded for review`, () => api.updatePatient(p.id, { status: 'left' }))}>Record departure — LWBS review required</button>

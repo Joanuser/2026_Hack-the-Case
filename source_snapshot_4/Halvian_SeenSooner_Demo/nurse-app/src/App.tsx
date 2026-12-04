@@ -244,7 +244,7 @@ export default function App() {
 
   // ---------- columns ----------
   const numberCol: Column<StaffPatient> = { key: 'num', label: 'NUMBER', sortKey: 'number', width: '64px', render: (p) => <span className="q-num">{p.waitingNumber}</span> };
-  const waitCol: Column<StaffPatient> = { key: 'wait', label: 'W2 WAIT', sortKey: 'wait', width: '78px', render: (p) => <span className="bold">{p.triageCompletedAt ? `${waitMinutes(p, now)} min` : 'Not started'}</span> };
+  const waitCol: Column<StaffPatient> = { key: 'wait', label: 'WAITING TIME', sortKey: 'wait', width: '78px', render: (p) => <span className="bold">{p.triageCompletedAt ? `${waitMinutes(p, now)} min` : 'Not started'}</span> };
   const compact = !!selected;
 
   const followCols: Column<StaffPatient>[] = [

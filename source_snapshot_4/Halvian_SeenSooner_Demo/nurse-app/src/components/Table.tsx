@@ -73,7 +73,7 @@ export function DataTable<T extends { id: string }>({
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(r); } }}
               data-number={(r as unknown as { waitingNumber?: string }).waitingNumber}
             >
-              <span className={`marker ${m ?? ''}`} aria-label={m === 'urgent' ? 'Symptoms changed' : m === 'overdue' ? 'Actual W2 reached 60 minutes' : undefined} />
+              <span className={`marker ${m ?? ''}`} aria-label={m === 'urgent' ? 'Symptoms changed' : m === 'overdue' ? 'Waiting time reached 60 minutes' : undefined} />
               {columns.map((c) => (
                 <div key={c.key} role="cell" className={`td ${c.className ?? ''}`}>{c.render(r)}</div>
               ))}

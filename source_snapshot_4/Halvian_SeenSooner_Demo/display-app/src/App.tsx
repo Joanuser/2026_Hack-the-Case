@@ -157,7 +157,7 @@ export default function App() {
                   </div>
                   <div className="row-wait">
                     <p className="row-min">{r.remainingW2Low != null && r.remainingW2High != null ? `${Math.round(r.remainingW2Low)}–${Math.round(r.remainingW2High)} min` : `~${r.estimatedWaitMinutes} min`}</p>
-                    <p className="row-est">remaining W2 estimate</p>
+                    <p className="row-est">remaining waiting time estimate</p>
                   </div>
                 </div>
               ))}
