@@ -9,7 +9,7 @@ SeenSooner is a local, synthetic emergency-department demonstration with four En
 | Component | URL | Shared state |
 |---|---|---|
 | Patient App | <http://127.0.0.1:5173/> | Python API |
-| Nurse Dashboard | <http://127.0.0.1:5174/> | Python API |
+| Front Desk Dashboard | <http://127.0.0.1:5174/> | Python API |
 | Waiting Room Display | <http://127.0.0.1:5175/> | Python API, anonymous queue only |
 | AI Oversight Dashboard | <http://127.0.0.1:5176/> | Aggregate-only API context plus separately labelled illustrative fixtures |
 | Python API | <http://127.0.0.1:8000/api/health> | In-memory synthetic demo state |

@@ -983,6 +983,14 @@ class ApiHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return True
+        if parts and parts[0] == "nurse" and "." not in parts[-1]:
+            # The Nurse Dashboard has been removed from the hosted demo; send old page links to the Front Desk Dashboard.
+            # (Files under /nurse/assets/ are still served: the Front Desk Dashboard is built into that folder.)
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", "/frontdesk/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return True
         if parts and parts[0] in WEB_ALIASES:
             parts = [WEB_ALIASES[parts[0]], *parts[1:]]
         target = (WEB_ROOT.joinpath(*parts) if parts else WEB_ROOT).resolve()
