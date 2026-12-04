@@ -204,10 +204,10 @@ function GlanceColumn({ tone, heading, items, empty }: { tone: 'good' | 'watch' 
 function MonthlyGlance({ data, selectedIndex }: { data: MonthlyData; selectedIndex: number }) {
   const m = data.metrics; const t = data.targets; const i = selectedIndex; const prev = Math.max(0, i - 1);
   const EPS = 0.04;
-  const goals: { key: MetricKey; name: string; unit: string; digits: number; target: number }[] = [
-    { key: 'doorToProviderMedianMin', name: 'Door-to-provider', unit: ' min', digits: 0, target: t.doorToProviderMedianMin },
-    { key: 'lwbsRatePct', name: 'Walk-outs (LWBS)', unit: '%', digits: 2, target: t.lwbsRatePct },
-    { key: 'uninsuredWalkoutGapPp', name: 'Uninsured walk-out gap', unit: ' pts', digits: 1, target: t.uninsuredWalkoutGapPp },
+  const goals: { key: MetricKey; name: string; short: string; unit: string; digits: number; target: number }[] = [
+    { key: 'doorToProviderMedianMin', name: 'Door-to-provider', short: 'door-to-provider', unit: ' min', digits: 0, target: t.doorToProviderMedianMin },
+    { key: 'lwbsRatePct', name: 'Walk-outs (LWBS)', short: 'walk-outs', unit: '%', digits: 2, target: t.lwbsRatePct },
+    { key: 'uninsuredWalkoutGapPp', name: 'Uninsured walk-out gap', short: 'the uninsured gap', unit: ' pts', digits: 1, target: t.uninsuredWalkoutGapPp },
   ];
   const v = (x: number, d: number) => x.toFixed(d);
   const improving: GlanceItem[] = []; const watch: GlanceItem[] = [];
@@ -231,10 +231,31 @@ function MonthlyGlance({ data, selectedIndex }: { data: MonthlyData; selectedInd
   if (watch.some((w) => w.title.startsWith('Missed') || w.title.startsWith('Nurse override'))) next.push({ title: 'Clinical review of safety signal', detail: 'Clinical leadership decides whether to pause.' });
   if (improving.some((x) => !x.title.endsWith('goal met'))) next.push({ title: 'Keep the current plan', detail: 'Measures are moving toward the Month-18 goals.' });
   if (next.length === 0) next.push({ title: 'Keep monitoring', detail: 'No action needed this month.' });
-  const headline = watch.length === 0 ? `${data.periods[i]}: on track, no issues to review.` : `${data.periods[i]}: ${improving.length} of ${goals.length} goals improving · ${watch.length} item${watch.length > 1 ? 's' : ''} to review.`;
+  // Data-derived pace: linear trend over the recent months, projected to each Month-18 goal.
+  const span = Math.min(6, i);
+  const reachMonth = (series: number[], target: number): number | null => {
+    if (series[i] <= target) return i;
+    if (span < 2) return null;
+    const xs = Array.from({ length: span + 1 }, (_, k) => i - span + k); const ys = xs.map((x) => series[x]);
+    const mx = xs.reduce((a, b) => a + b, 0) / xs.length; const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+    const slope = xs.reduce((acc, x, k) => acc + (x - mx) * (ys[k] - my), 0) / xs.reduce((acc, x) => acc + (x - mx) ** 2, 0);
+    if (slope >= 0) return null;
+    return Math.ceil(i + (series[i] - target) / -slope);
+  };
+  const reach = goals.map((g) => ({ g, month: reachMonth(m[g.key], g.target) }));
+  const latest = Math.max(...reach.map((r) => r.month ?? 99));
+  const onTrack = reach.every((r) => r.month !== null && r.month <= 18);
+  const behind = reach.filter((r) => r.month === null || r.month > 18).map((r) => r.g.short);
+  const reviewItems = watch.map((w) => w.title);
+  const headline = onTrack
+    ? `On track: at the current pace, all ${goals.length} goals are reached by about Month ${latest}${latest < 18 ? ', ahead of the Month-18 deadline' : ''}.`
+    : `Behind pace: ${behind.join(' and ')} will not reach the goal by Month 18 at the current rate.`;
+  const facts = goals.map((g) => `${g.short} ${v(m[g.key][0], g.digits)} → ${v(m[g.key][i], g.digits)}${g.unit}`).join(', ');
+  const summary = `Since the baseline, ${facts}. ${watch.length ? `${watch.length === 1 ? 'One signal needs' : `${watch.length} signals need`} review: ${reviewItems.join('; ')}.` : 'No warning signals this month.'} ${safe.length === 2 ? 'Safety checks are within limits.' : ''}`;
   return (
     <section className="glance-card" aria-label="Summary at a glance">
-      <div className="glance-head"><div><span className="section-kicker">AT A GLANCE · {data.periods[i].toUpperCase()}</span><h1>{headline}</h1></div><span className="status-badge warn">ILLUSTRATIVE DATA</span></div>
+      <div className="glance-head"><div><span className="section-kicker">SUMMARY · {data.periods[i].toUpperCase()}</span><h1>{headline}</h1><p className="glance-summary">{summary}</p></div><span className="status-badge warn">ILLUSTRATIVE DATA</span></div>
+      <div className="glance-decision"><b>People decide.</b><span>This summary is calculated from the data by fixed rules and changes nothing on its own. The oversight committee and ED leadership review it and decide any action.</span></div>
       <div className="glance-grid">
         <GlanceColumn tone="good" heading="Improving" items={improving} empty="Nothing improving yet." />
         <GlanceColumn tone="watch" heading="Needs attention" items={watch} empty="Nothing to review this month." />
@@ -249,7 +270,8 @@ function ProjectionGlance({ p }: { p: ProjectionData }) {
   const kept = Math.round(p.totalVisits * p.reductions.lwbsPp / 100);
   return (
     <section className="glance-card" aria-label="Summary at a glance">
-      <div className="glance-head"><div><span className="section-kicker">AT A GLANCE · WHAT-IF</span><h1>If our assumptions hold: waits after triage drop {p.reductions.meanWMin.toFixed(1)} min and about {kept.toLocaleString()} more patients a year stay to be seen.</h1></div><span className="status-badge warn">HYPOTHETICAL</span></div>
+      <div className="glance-head"><div><span className="section-kicker">SUMMARY · WHAT-IF</span><h1>If our assumptions hold: waits after triage drop {p.reductions.meanWMin.toFixed(1)} min and about {kept.toLocaleString()} more patients a year stay to be seen.</h1><p className="glance-summary">The projection suggests the walk-out goal of 3.5% is realistic, since the model lands at {p.combined.lwbsRatePct.toFixed(1)}%. It rests on two assumptions that the pilot must measure, and it does not cover door-to-provider time or room capacity.</p></div><span className="status-badge warn">HYPOTHETICAL</span></div>
+      <div className="glance-decision"><b>People decide.</b><span>This is math on synthetic data, not a result. Whether to pilot, scale or stop is decided by the oversight committee and ED leadership using real pilot data.</span></div>
       <div className="glance-grid">
         <GlanceColumn tone="good" heading="What it shows" items={[
           { title: 'Wait after triage', detail: `${p.baseline.meanWMin.toFixed(1)} → ${p.combined.meanWMin.toFixed(1)} min on average (−${p.reductions.meanWPct.toFixed(0)}%)` },

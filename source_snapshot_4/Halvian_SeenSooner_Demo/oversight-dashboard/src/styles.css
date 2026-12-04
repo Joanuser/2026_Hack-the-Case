@@ -316,3 +316,7 @@ footer { width: min(1440px, 100%); margin: 0 auto; padding: 0 28px 28px; display
 .glance-col.watch .glance-bar > i { background: #d8a342; }
 @media (max-width: 1050px) { .glance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .glance-grid { grid-template-columns: 1fr; } .glance-head { flex-direction: column; } .glance-card { padding: 18px; } }
+
+.glance-summary { margin-top: 10px; max-width: 1050px; color: #4f4859; font-size: 14px; line-height: 1.55; }
+.glance-decision { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: #f3effd; border: 1px solid #ddd3f6; color: #4e3f72; font-size: 12.5px; line-height: 1.45; }
+.glance-decision b { flex: none; color: var(--purple-dark); font-size: 12.5px; }
