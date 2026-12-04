@@ -180,9 +180,9 @@ p, h1, h2 { margin: 0; }
 .checklist input:checked + .num { background: var(--purple); color: #fff; font-size: 0; }
 .checklist input:checked + .num::after { content: '✓'; font-size: 11px; }
 .checklist input:focus-visible + .num { outline: 3px solid #a991ea; }
-.btn-primary { height: 44px; border-radius: 22px; border: 0; background: var(--purple); color: #fff; font-size: 12px; font-weight: 600; padding: 0 18px; }
+.btn-primary { flex: none; height: 48px; border-radius: 24px; border: 0; background: var(--purple); color: #fff; font-size: 12px; font-weight: 600; padding: 0 18px; }
 .btn-primary:hover:not(:disabled) { background: #5d40b0; }
-.btn-danger-outline { height: 42px; border-radius: 21px; border: 1px solid var(--red); background: #fff; color: var(--red); font-size: 12px; font-weight: 600; }
+.btn-danger-outline { flex: none; height: 48px; border-radius: 24px; border: 1px solid var(--red); background: #fff; color: var(--red); font-size: 12px; font-weight: 600; }
 .btn-outline { height: 40px; border-radius: 20px; border: 1px solid #d4cfdf; background: #fff; color: #403455; font-size: 12px; font-weight: 600; padding: 0 16px; }
 .btn-sm { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid #d4cfdf; background: #fff; font-size: 11px; font-weight: 600; }
 .btn-sm.primary { background: var(--purple); border-color: var(--purple); color: #fff; }
@@ -193,7 +193,7 @@ p, h1, h2 { margin: 0; }
 .inp.invalid, .change-form textarea[aria-invalid='true'] { border-color: var(--red); }
 .change-form .row { display: flex; gap: 8px; }
 .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin-right: -8px; padding-right: 8px; }
-.panel-actions { display: flex; flex-direction: column; gap: 8px; }
+.panel-actions { flex: none; display: flex; flex-direction: column; gap: 10px; }
 .sec { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #f0edf4; padding-top: 12px; }
 .kv { display: grid; grid-template-columns: 92px 1fr; gap: 5px 10px; margin: 0; font-size: 12px; }
 .kv dt { color: var(--muted); }

@@ -76,6 +76,7 @@ export function FollowUpPanel({ p, now, run, onClose }: { p: StaffPatient; now: 
   const act = async (label: string, fn: () => Promise<unknown>) => { setBusy(true); const ok = await run(label, fn); setBusy(false); return ok; };
   return (
     <PanelShell title="NEXT IN-PERSON CHECK-IN" badge={<span className="badge-warn">{w} MIN</span>} onClose={onClose} testId="followup-panel">
+      <div className="panel-scroll">
       <Identity p={p} now={now} />
       {p.symptomsChanged && (
         <div className="alert-red"><Warning size={16} /> Symptom change reported — review in the assessment queue.</div>
@@ -102,7 +103,8 @@ export function FollowUpPanel({ p, now, run, onClose }: { p: StaffPatient; now: 
           </li>
         ))}
       </ol>
-      <div className="grow" />
+      </div>
+      <div className="panel-actions">
       {changing ? (
         <SymptomChangeForm busy={busy} onCancel={() => setChanging(false)} onSubmit={async (note) => { if (await act(`Recorded symptom change for ${p.waitingNumber}`, () => api.recordContact(p.id, { kind: 'symptoms_changed', note }))) setChanging(false); }} />
       ) : (
@@ -122,6 +124,7 @@ export function FollowUpPanel({ p, now, run, onClose }: { p: StaffPatient; now: 
           </button>
         </>
       )}
+      </div>
     </PanelShell>
   );
 }
