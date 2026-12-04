@@ -379,7 +379,9 @@ export default function App() {
               <div className={view === 'followup' ? 'list-head followup-head' : 'list-head'}>
                 <div className="stack">
                   <h2 id="list-title">{copy.listTitle}</h2>
-                  <p className="meta">{sortNote}{view === 'followup' ? ' within this follow-up group.' : '.'}</p>
+                  <p className="meta">{sortNote}{view === 'followup' ? ' within this follow-up group.' : '.'}
+                    {view !== 'callbacks' && <span className="marker-legend" data-testid="marker-legend"><span><i className="legend-bar urgent" />Symptoms changed</span><span><i className="legend-bar overdue" />60-min check due</span></span>}
+                  </p>
                 </div>
                 <div className="list-controls">
                   <FilterPopover view={view} filters={f} onChange={setF} onReset={() => setF(DEFAULT_FILTERS[view])} />

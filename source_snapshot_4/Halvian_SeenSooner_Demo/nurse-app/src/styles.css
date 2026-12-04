@@ -12,6 +12,8 @@
   --amber: #a15c00;
   --amber-bg: #fff7e8;
   --red: #b42318;
+  --marker-urgent: #d92d20;
+  --marker-due: #f0a202;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -133,8 +135,13 @@ p, h1, h2 { margin: 0; }
 .tr.changed { background: #fffafa; }
 .tr.changed.selected { background: #f9eeee; }
 .marker { width: 4px; height: 48px; border-radius: 2px; }
-.marker.overdue { background: var(--amber); }
-.marker.urgent { background: var(--red); }
+.marker.overdue { background: var(--marker-due); }
+.marker.urgent { background: var(--marker-urgent); }
+.marker-legend { display: inline-flex; align-items: center; gap: 12px; margin-left: 12px; color: var(--muted); font-size: 10px; font-weight: 500; }
+.marker-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.legend-bar { display: inline-block; width: 4px; height: 12px; border-radius: 2px; }
+.legend-bar.overdue { background: var(--marker-due); }
+.legend-bar.urgent { background: var(--marker-urgent); }
 .td { min-width: 0; font-size: 12px; }
 .q-num { font-size: 14px; font-weight: 700; color: var(--purple); }
 .rank { font-size: 13px; font-weight: 700; color: var(--muted); display: block; text-align: center; }
