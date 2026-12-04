@@ -183,50 +183,111 @@ function ModelEvidence({ backend }: { backend: BackendState }) {
   );
 }
 
+interface GlanceItem { title: string; detail: string; progress?: number }
+function GlanceColumn({ tone, heading, items, empty }: { tone: 'good' | 'watch' | 'safe' | 'next'; heading: string; items: GlanceItem[]; empty: string }) {
+  return (
+    <div className={`glance-col ${tone}`}>
+      <h3>{heading}</h3>
+      {items.length === 0 ? <p className="glance-empty">{empty}</p> : (
+        <ul>{items.map((it) => (
+          <li key={it.title}>
+            <b>{it.title}</b>
+            <span>{it.detail}</span>
+            {it.progress !== undefined && <i className="glance-bar" aria-label={`${Math.round(it.progress * 100)}% of the way to the Month-18 goal`}><i style={{ width: `${Math.round(Math.max(0, Math.min(1, it.progress)) * 100)}%` }} /></i>}
+          </li>
+        ))}</ul>
+      )}
+    </div>
+  );
+}
+
+function MonthlyGlance({ data, selectedIndex }: { data: MonthlyData; selectedIndex: number }) {
+  const m = data.metrics; const t = data.targets; const i = selectedIndex; const prev = Math.max(0, i - 1);
+  const EPS = 0.04;
+  const goals: { key: MetricKey; name: string; unit: string; digits: number; target: number }[] = [
+    { key: 'doorToProviderMedianMin', name: 'Door-to-provider', unit: ' min', digits: 0, target: t.doorToProviderMedianMin },
+    { key: 'lwbsRatePct', name: 'Walk-outs (LWBS)', unit: '%', digits: 2, target: t.lwbsRatePct },
+    { key: 'uninsuredWalkoutGapPp', name: 'Uninsured walk-out gap', unit: ' pts', digits: 1, target: t.uninsuredWalkoutGapPp },
+  ];
+  const v = (x: number, d: number) => x.toFixed(d);
+  const improving: GlanceItem[] = []; const watch: GlanceItem[] = [];
+  for (const g of goals) {
+    const series = m[g.key]; const base = series[0]; const now = series[i]; const before = series[prev];
+    const progress = base === g.target ? 1 : (base - now) / (base - g.target);
+    if (now <= g.target) improving.push({ title: `${g.name}: goal met`, detail: `${v(base, g.digits)} → ${v(now, g.digits)}${g.unit} · goal ${v(g.target, g.digits)}${g.unit}`, progress: 1 });
+    else if (now > before + EPS) watch.push({ title: `${g.name} went up this month`, detail: `${v(before, g.digits)} → ${v(now, g.digits)}${g.unit} · goal ${v(g.target, g.digits)}${g.unit}`, progress });
+    else if (now < base - EPS) improving.push({ title: g.name, detail: `${v(base, g.digits)} → ${v(now, g.digits)}${g.unit} · ${Math.round(progress * 100)}% of the way to ${v(g.target, g.digits)}${g.unit}`, progress });
+    else watch.push({ title: `${g.name} has not moved yet`, detail: `Still ${v(now, g.digits)}${g.unit} · goal ${v(g.target, g.digits)}${g.unit}`, progress });
+  }
+  const med = m.medicaidWalkoutGapPp; 
+  if (med[i] > med[prev] + EPS) watch.push({ title: 'Medicaid walk-out gap went up', detail: `${v(med[prev], 1)} → ${v(med[i], 1)} pts this month; ${med[i] >= med[0] ? 'back to the starting level' : `still below the ${v(med[0], 1)} start`}` });
+  const safe: GlanceItem[] = [];
+  const miss = m.missedHighRiskPct[i]; const ov = m.nurseOverridePct[i];
+  (miss <= t.missedHighRiskPct ? safe : watch).push({ title: miss <= t.missedHighRiskPct ? 'Missed high-risk cases within limit' : 'Missed high-risk cases above limit', detail: `${v(miss, 2)}% · limit ${v(t.missedHighRiskPct, 2)}%` });
+  const ovOk = ov >= t.nurseOverridePctMin && ov <= t.nurseOverridePctMax;
+  (ovOk ? safe : watch).push({ title: ovOk ? 'Nurses are still overriding when needed' : 'Nurse override rate out of range', detail: `${v(ov, 0)}% of AI suggestions overridden · expected ${t.nurseOverridePctMin}–${t.nurseOverridePctMax}%` });
+  const next: GlanceItem[] = [];
+  if (watch.some((w) => w.title.startsWith('Medicaid'))) next.push({ title: 'Review the Medicaid check-in path', detail: 'Find out why the gap rose before changing anything.' });
+  if (watch.some((w) => w.title.startsWith('Missed') || w.title.startsWith('Nurse override'))) next.push({ title: 'Clinical review of safety signal', detail: 'Clinical leadership decides whether to pause.' });
+  if (improving.some((x) => !x.title.endsWith('goal met'))) next.push({ title: 'Keep the current plan', detail: 'Measures are moving toward the Month-18 goals.' });
+  if (next.length === 0) next.push({ title: 'Keep monitoring', detail: 'No action needed this month.' });
+  const headline = watch.length === 0 ? `${data.periods[i]}: on track, no issues to review.` : `${data.periods[i]}: ${improving.length} of ${goals.length} goals improving · ${watch.length} item${watch.length > 1 ? 's' : ''} to review.`;
+  return (
+    <section className="glance-card" aria-label="Summary at a glance">
+      <div className="glance-head"><div><span className="section-kicker">AT A GLANCE · {data.periods[i].toUpperCase()}</span><h1>{headline}</h1></div><span className="status-badge warn">ILLUSTRATIVE DATA</span></div>
+      <div className="glance-grid">
+        <GlanceColumn tone="good" heading="Improving" items={improving} empty="Nothing improving yet." />
+        <GlanceColumn tone="watch" heading="Needs attention" items={watch} empty="Nothing to review this month." />
+        <GlanceColumn tone="safe" heading="Safety checks" items={safe} empty="See Needs attention." />
+        <GlanceColumn tone="next" heading="Next step" items={next} empty="" />
+      </div>
+    </section>
+  );
+}
+
+function ProjectionGlance({ p }: { p: ProjectionData }) {
+  const kept = Math.round(p.totalVisits * p.reductions.lwbsPp / 100);
+  return (
+    <section className="glance-card" aria-label="Summary at a glance">
+      <div className="glance-head"><div><span className="section-kicker">AT A GLANCE · WHAT-IF</span><h1>If our assumptions hold: waits after triage drop {p.reductions.meanWMin.toFixed(1)} min and about {kept.toLocaleString()} more patients a year stay to be seen.</h1></div><span className="status-badge warn">HYPOTHETICAL</span></div>
+      <div className="glance-grid">
+        <GlanceColumn tone="good" heading="What it shows" items={[
+          { title: 'Wait after triage', detail: `${p.baseline.meanWMin.toFixed(1)} → ${p.combined.meanWMin.toFixed(1)} min on average (−${p.reductions.meanWPct.toFixed(0)}%)` },
+          { title: 'Walk-outs (LWBS)', detail: `${p.baseline.lwbsRatePct.toFixed(1)}% → ${p.combined.lwbsRatePct.toFixed(1)}% · about ${kept.toLocaleString()} patients a year` },
+        ]} empty="" />
+        <GlanceColumn tone="watch" heading="What it rests on" items={[
+          { title: `${Math.round(p.assumptions.routingAvoidableWFraction * 100)}% shorter waits from routing`, detail: 'Assumed, not measured. ESI 3–5 only.' },
+          { title: `${Math.round(p.assumptions.outreachLwbsRetentionFraction * 100)}% of walk-outs kept by outreach`, detail: 'Assumed, not measured.' },
+        ]} empty="" />
+        <GlanceColumn tone="safe" heading="What it does not show" items={[
+          { title: 'Door-to-provider time', detail: 'Only the wait after triage is modeled.' },
+          { title: 'Room capacity or patient safety', detail: 'Not validated by this math.' },
+        ]} empty="" />
+        <GlanceColumn tone="next" heading="Next step" items={[
+          { title: 'Measure it in the pilot', detail: 'Months 1–6 replace these assumptions with real numbers.' },
+        ]} empty="" />
+      </div>
+    </section>
+  );
+}
+
 function MonthlyOversight({ data, selectedIndex, backend }: { data: MonthlyData; selectedIndex: number; backend: BackendState }) {
   const m = data.metrics;
   const t = data.targets;
   const period = data.periods[selectedIndex];
   const baseline = 0;
-  const previous = Math.max(0, selectedIndex - 1);
   const dtpChange = m.doorToProviderMedianMin[selectedIndex] - m.doorToProviderMedianMin[baseline];
   const lwbsChange = m.lwbsRatePct[selectedIndex] - m.lwbsRatePct[baseline];
   const gapChange = m.uninsuredWalkoutGapPp[selectedIndex] - m.uninsuredWalkoutGapPp[baseline];
-  const medicaidChange = m.medicaidWalkoutGapPp[selectedIndex] - m.medicaidWalkoutGapPp[previous];
   const override = m.nurseOverridePct[selectedIndex];
-  const alerts = [
-    medicaidChange > 0.05 ? `Illustrative Medicaid gap rose ${medicaidChange.toFixed(1)} pp from the prior period.` : null,
-    m.missedHighRiskPct[selectedIndex] > t.missedHighRiskPct ? 'Illustrative missed high-risk rate is above the demo review threshold.' : null,
-    override < t.nurseOverridePctMin || override > t.nurseOverridePctMax ? 'Illustrative override rate is outside the demo review range.' : null,
-  ].filter(Boolean) as string[];
-
-  const actions = [
-    medicaidChange > 0.05 ? 'Review the illustrative Medicaid check-in path with the committee; no operational action is triggered.' : 'Continue monitoring payer gaps in the illustrative series.',
-    m.uninsuredWalkoutGapPp[selectedIndex] > t.uninsuredWalkoutGapPp ? 'Discuss possible drivers of the illustrative uninsured gap before considering any intervention.' : 'Maintain payer-equity monitoring.',
-    'Keep the dashboard in observational mode. Any pause or workflow decision remains with authorized clinical leadership.',
-  ];
   const payer = data.payerLwbsRatePct;
 
   return (
     <>
-      <BackendContext backend={backend} />
+      <MonthlyGlance data={data} selectedIndex={selectedIndex} />
       <section className="evidence-strip" role="note">
         <span className="evidence-tag">ILLUSTRATIVE_UI_MOCK_DATA</span>
         <p>{data.disclaimer} Values on this tab may be edited locally for committee demonstrations.</p>
-      </section>
-
-      <section className="summary-card">
-        <div className="summary-main">
-          <div className="section-kicker"><span className="sparkle">✦</span> OVERSIGHT SUMMARY · {period.toUpperCase()}</div>
-          <h1>Illustrative operating signals are moving gradually; equity review remains open.</h1>
-          <p>Door-to-provider median is <b>{fmt(m.doorToProviderMedianMin[selectedIndex])} min</b> ({signed(dtpChange)} min vs baseline). LWBS is <b>{fmt(m.lwbsRatePct[selectedIndex], 2)}%</b> ({signed(lwbsChange, 2)} pp). The uninsured walk-out gap is <b>{fmt(m.uninsuredWalkoutGapPp[selectedIndex])} pp</b> ({signed(gapChange)} pp).</p>
-          {alerts.length > 0 ? <div className="inline-alert"><AlertIcon /><span><b>Demo review flag:</b> {alerts.join(' ')}</span></div> : <div className="inline-ok">No demo threshold flags for this selected period.</div>}
-        </div>
-        <aside className="actions-panel">
-          <div className="section-kicker">RULE-BASED NEXT ACTIONS</div>
-          <ol>{actions.map((action, index) => <li key={action}><span>{index + 1}</span>{action}</li>)}</ol>
-          <p>Deterministic suggestions only · no action is executed</p>
-        </aside>
       </section>
 
       <section className="kpi-grid" aria-label="Oversight KPI cards">
@@ -252,6 +313,7 @@ function MonthlyOversight({ data, selectedIndex, backend }: { data: MonthlyData;
         ]} unit=" pp" target={t.uninsuredWalkoutGapPp} targetLabel="Uninsured demo target" min={1.2} max={3.1} /></article>
       </section>
 
+      <BackendContext backend={backend} />
       <ModelEvidence backend={backend} />
 
       <section className="safety-card"><div className="safety-icon"><AlertIcon /></div><div><span className="eyebrow">SAFETY REMINDER</span><h2>Committee review does not replace clinical judgment.</h2><p>This dashboard does not change nurse-confirmed ESI, route patients, pause a live workflow, or validate ESI 1/2 safety. Investigate source data and obtain clinical authorization before any operational action.</p></div><span className="status-badge danger">CLINICAL SAFETY · NOT VERIFIED</span></section>
@@ -267,6 +329,7 @@ function WhatIfProjection({ projection, source }: { projection: ProjectionData; 
   const p = projection;
   return (
     <>
+      <ProjectionGlance p={p} />
       <section className="projection-banner"><AlertIcon /><div><span>HYPOTHETICAL WHAT-IF PROJECTION</span><h1>Not observed hospital outcomes</h1><p>Conditional math applied to existing synthetic history. It is not causal evidence, a validated capacity simulation, or proof of achievable improvement. Values are {source === 'backend' ? 'read from the original analysis CSV by the shared Python API' : 'shown from the integrity-matched bundled fallback because the API is unavailable'}.</p></div><span className="projection-tag">{source === 'backend' ? 'BACKEND-DERIVED' : 'BUNDLED FALLBACK'}</span></section>
 
       <section className="projection-intro">
