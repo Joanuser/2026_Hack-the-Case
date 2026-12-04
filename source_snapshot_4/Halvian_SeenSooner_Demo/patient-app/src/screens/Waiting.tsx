@@ -206,7 +206,7 @@ export function Waiting({
             <div className="metrics">
               <Metric label={t.peopleAhead} value={String(data.peopleAhead ?? '—')} />
               <Metric
-                label="Estimated remaining waiting time"
+                label="Remaining waiting time"
                 value={data.remainingW2Low != null && data.remainingW2High != null ? `${Math.round(data.remainingW2Low)}–${Math.round(data.remainingW2High)} min` : '—'}
               />
             </div>
