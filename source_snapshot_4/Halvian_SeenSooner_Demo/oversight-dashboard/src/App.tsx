@@ -156,10 +156,10 @@ function BackendContext({ backend }: { backend: BackendState }) {
         <>
           <div className="backend-metrics">
             <span><small>SYNTHETIC RECORDS IN MEMORY</small><b>{live.patientCount}</b></span>
-            <span><small>ELIGIBLE W2 QUEUE</small><b>{live.eligibleProviderQueueCount}</b></span>
-            <span><small>MEAN REMAINING W2</small><b>{displayMetric(live.currentRemainingW2.meanMin)} min</b></span>
-            <span><small>COMPLETED W2 MEDIAN</small><b>{displayMetric(live.completedW2.medianMin)} min</b></span>
-            <span><small>ROOM-ENTRY W2 RECORDS</small><b>{live.completedW2.n}</b></span>
+            <span><small>PATIENTS IN WAITING TIME QUEUE</small><b>{live.eligibleProviderQueueCount}</b></span>
+            <span><small>MEAN REMAINING WAITING TIME</small><b>{displayMetric(live.currentRemainingW2.meanMin)} min</b></span>
+            <span><small>MEDIAN COMPLETED WAITING TIME</small><b>{displayMetric(live.completedW2.medianMin)} min</b></span>
+            <span><small>COMPLETED WAITING TIME RECORDS</small><b>{live.completedW2.n}</b></span>
           </div>
           <p><b>Context:</b> live local synthetic runtime aggregate. No patient identifiers are returned. This is operational demo state, not a hospital performance result. Updated {new Date(live.updatedAt).toLocaleTimeString()}.</p>
         </>
@@ -175,8 +175,8 @@ function ModelEvidence({ backend }: { backend: BackendState }) {
   const lwbs = data.evaluations.lwbs;
   return (
     <section className="model-grid" aria-label="Model and evidence context">
-      <article><span className="eyebrow">DEPLOYED LOCAL W2 MODEL</span><h2>{data.model.loaded ? 'Model artifact loaded' : 'Model unavailable'}</h2><p><b>{data.model.artifact}</b> · nurse-confirmed ESI is never changed · synthetic local inference only.</p><span className={`status-badge ${data.model.loaded ? 'ok' : 'danger'}`}>{data.model.loaded ? 'LOADED' : 'CHECK REQUIRED'}</span></article>
-      <article><span className="eyebrow">OFFLINE W2 EVALUATION</span><h2>{w2 ? `${w2.maeMin.toFixed(2)} min MAE` : 'Unavailable'}</h2><p>{w2 ? `Held-out synthetic n=${w2.n.toLocaleString()} · P90 absolute error ${w2.p90AbsoluteErrorMin.toFixed(2)} min · not a clinical validation.` : 'No evaluation record was returned.'}</p></article>
+      <article><span className="eyebrow">DEPLOYED WAITING TIME MODEL</span><h2>{data.model.loaded ? 'Model artifact loaded' : 'Model unavailable'}</h2><p><b>{data.model.artifact}</b> · nurse-confirmed ESI is never changed · synthetic local inference only.</p><span className={`status-badge ${data.model.loaded ? 'ok' : 'danger'}`}>{data.model.loaded ? 'LOADED' : 'CHECK REQUIRED'}</span></article>
+      <article><span className="eyebrow">OFFLINE WAITING TIME EVALUATION</span><h2>{w2 ? `${w2.maeMin.toFixed(2)} min MAE` : 'Unavailable'}</h2><p>{w2 ? `Held-out synthetic n=${w2.n.toLocaleString()} · P90 absolute error ${w2.p90AbsoluteErrorMin.toFixed(2)} min · not a clinical validation.` : 'No evaluation record was returned.'}</p></article>
       <article><span className="eyebrow">OFFLINE LWBS ANALYSIS</span><h2>{lwbs ? `${lwbs.rocAuc.toFixed(3)} ROC-AUC` : 'Unavailable'}</h2><p>{lwbs ? `Held-out synthetic n=${lwbs.n.toLocaleString()} · PR-AUC ${lwbs.prAuc.toFixed(3)} · classifier is not deployed and does not establish intervention effect.` : 'No evaluation record was returned.'}</p></article>
       <article><span className="eyebrow">PROJECT TARGET · NOT AN OUTCOME</span><h2>{data.projectTarget.baselineRatePct.toFixed(1)}% → {data.projectTarget.targetRatePct.toFixed(1)}%</h2><p>LWBS planning target only ({data.projectTarget.differencePp.toFixed(1)} pp). It is distinct from the 3.20% hypothetical neutral projection.</p><span className="status-badge warn">TARGET NOT OBSERVED</span></article>
     </section>
@@ -274,7 +274,7 @@ function ProjectionGlance({ p }: { p: ProjectionData }) {
       <div className="glance-decision"><b>People decide.</b><span>This is math on synthetic data, not a result. Whether to pilot, scale or stop is decided by the oversight committee and ED leadership using real pilot data.</span></div>
       <div className="glance-grid">
         <GlanceColumn tone="good" heading="What it shows" items={[
-          { title: 'Wait after triage', detail: `${p.baseline.meanWMin.toFixed(1)} → ${p.combined.meanWMin.toFixed(1)} min on average (−${p.reductions.meanWPct.toFixed(0)}%)` },
+          { title: 'Waiting time after triage', detail: `${p.baseline.meanWMin.toFixed(1)} → ${p.combined.meanWMin.toFixed(1)} min on average (−${p.reductions.meanWPct.toFixed(0)}%)` },
           { title: 'Walk-outs (LWBS)', detail: `${p.baseline.lwbsRatePct.toFixed(1)}% → ${p.combined.lwbsRatePct.toFixed(1)}% · about ${kept.toLocaleString()} patients a year` },
         ]} empty="" />
         <GlanceColumn tone="watch" heading="What it rests on" items={[
@@ -356,23 +356,23 @@ function WhatIfProjection({ projection, source }: { projection: ProjectionData; 
 
       <section className="projection-intro">
         <div><span className="section-kicker">NEUTRAL ILLUSTRATIVE ASSUMPTION SET</span><h2>Smart Routing + LWBS Prevention</h2><p>{p.totalVisits.toLocaleString()} synthetic annual visits · {p.historicallyRoomedVisits.toLocaleString()} historically roomed · {p.historicalLwbsCount.toLocaleString()} historical LWBS records</p></div>
-        <div className="definition-box"><b>Waiting Time (W)</b><span>{p.wDefinition}</span><small>Separate from door-to-provider (DTP). {p.wCohort}.</small></div>
+        <div className="definition-box"><b>Waiting Time</b><span>{p.wDefinition}</span><small>Separate from door-to-provider (DTP). {p.wCohort}.</small></div>
       </section>
 
       <section className="comparison-grid">
-        <MetricComparison label="MEAN W" from={p.baseline.meanWMin.toFixed(2)} to={p.combined.meanWMin.toFixed(2)} unit="min" reduction={`${p.reductions.meanWMin.toFixed(2)} min lower · ${p.reductions.meanWPct.toFixed(2)}%`} />
-        <MetricComparison label="MEDIAN W" from={p.baseline.medianWMin.toFixed(2)} to={p.combined.medianWMin.toFixed(2)} unit="min" reduction={`${p.reductions.medianWMin.toFixed(2)} min lower · hypothetical`} />
-        <MetricComparison label="P90 W" from={p.baseline.p90WMin.toFixed(2)} to={p.combined.p90WMin.toFixed(2)} unit="min" reduction={`${p.reductions.p90WMin.toFixed(2)} min lower · hypothetical`} />
+        <MetricComparison label="MEAN WAITING TIME" from={p.baseline.meanWMin.toFixed(2)} to={p.combined.meanWMin.toFixed(2)} unit="min" reduction={`${p.reductions.meanWMin.toFixed(2)} min lower · ${p.reductions.meanWPct.toFixed(2)}%`} />
+        <MetricComparison label="MEDIAN WAITING TIME" from={p.baseline.medianWMin.toFixed(2)} to={p.combined.medianWMin.toFixed(2)} unit="min" reduction={`${p.reductions.medianWMin.toFixed(2)} min lower · hypothetical`} />
+        <MetricComparison label="P90 WAITING TIME" from={p.baseline.p90WMin.toFixed(2)} to={p.combined.p90WMin.toFixed(2)} unit="min" reduction={`${p.reductions.p90WMin.toFixed(2)} min lower · hypothetical`} />
         <MetricComparison label="LWBS RATE" from={`${p.baseline.lwbsRatePct.toFixed(2)}%`} to={`${p.combined.lwbsRatePct.toFixed(2)}%`} unit="" reduction={`${p.reductions.lwbsPp.toFixed(2)} percentage points lower`} />
       </section>
 
       <section className="projection-grid">
         <article className="assumption-card"><div className="card-head"><div><span className="eyebrow">CONDITIONAL INPUTS</span><h2>Neutral scenario assumptions</h2></div><span className="status-badge warn">HYPOTHETICAL</span></div><ul>
-          <li><b>10%</b><span>avoidable W fraction applied mathematically to historically roomed ESI 3–5 cases</span></li>
+          <li><b>10%</b><span>avoidable waiting time fraction applied mathematically to historically roomed ESI 3–5 cases</span></li>
           <li><b>20%</b><span>outreach retention fraction applied to historical LWBS cases</span></li>
           <li><b>0%</b><span>direct routing LWBS prevention in the primary neutral scenario</span></li>
         </ul><p>No new room-entry timestamp was created. ESI 1/2 were excluded from routing reductions.</p></article>
-        <article className="arm-card"><div className="card-head"><div><span className="eyebrow">FOUR-ARM VIEW</span><h2>Conditional comparison</h2></div></div><div className="table-wrap"><table><thead><tr><th>Arm</th><th>Mean W</th><th>LWBS</th></tr></thead><tbody>{p.fourArms.map((row) => <tr key={row.arm} className={row.arm === 'Combined' ? 'highlight' : ''}><td>{row.arm}</td><td>{row.meanWMin.toFixed(2)} min</td><td>{row.lwbsRatePct.toFixed(2)}%</td></tr>)}</tbody></table></div></article>
+        <article className="arm-card"><div className="card-head"><div><span className="eyebrow">FOUR-ARM VIEW</span><h2>Conditional comparison</h2></div></div><div className="table-wrap"><table><thead><tr><th>Arm</th><th>Mean waiting time</th><th>LWBS</th></tr></thead><tbody>{p.fourArms.map((row) => <tr key={row.arm} className={row.arm === 'Combined' ? 'highlight' : ''}><td>{row.arm}</td><td>{row.meanWMin.toFixed(2)} min</td><td>{row.lwbsRatePct.toFixed(2)}%</td></tr>)}</tbody></table></div></article>
       </section>
 
       <section className="limits-card"><div><span className="eyebrow">EVIDENCE AND SAFETY LIMITS</span><h2>These projections do not establish real intervention effects.</h2></div><div className="limit-grid"><span><small>REAL INTERVENTION EFFECT</small><b>{p.status.realInterventionEffect.replaceAll('_', ' ')}</b></span><span><small>CLINICAL SAFETY</small><b>{p.status.clinicalSafety.replaceAll('_', ' ')}</b></span><span><small>CAPACITY VALIDATION</small><b>NOT VALIDATED</b></span></div><p>A prospective, clinically governed validation with room suitability, time-varying capacity, and patient-level ESI 1/2 safety outcomes would be required before any operational recommendation.</p></section>

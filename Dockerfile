@@ -22,6 +22,10 @@ WORKDIR /app
 COPY ${APP}/backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY ${APP}/backend backend
+# Offline evaluation and what-if CSVs shown on the oversight dashboard.
+COPY analysis_w_lwbs/03_w_model_metrics.csv analysis_w_lwbs/04_lwbs_model_metrics.csv /app/analysis/analysis_w_lwbs/
+COPY analysis_combined_scenarios/combined_four_arms.csv /app/analysis/analysis_combined_scenarios/
+ENV SEENSOONER_SUBMISSION_ROOT=/app/analysis
 COPY --from=web /app/web-dist web-dist
 WORKDIR /app/backend
 EXPOSE 8000

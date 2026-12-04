@@ -31,7 +31,9 @@ from predictor import RemainingW2Predictor
 
 ROOT = Path(__file__).resolve().parent
 DEMO_ROOT = ROOT.parent
-SUBMISSION_ROOT = DEMO_ROOT.parent.parent
+# Repository root with analysis_w_lwbs/ and analysis_combined_scenarios/. The Docker image copies the
+# needed CSVs elsewhere and points SEENSOONER_SUBMISSION_ROOT at them.
+SUBMISSION_ROOT = Path(os.getenv("SEENSOONER_SUBMISSION_ROOT") or DEMO_ROOT.parent.parent)
 ROOM_TYPES = {
     "REGULAR_ED",
     "FAST_TRACK",
